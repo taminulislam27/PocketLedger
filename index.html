@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PocketLedger — Personal Expense Tracker</title>
+  <meta name="description" content="A responsive personal expense tracker to record income and expenses, view monthly summaries and category breakdowns, and export data as CSV." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+        </span>
+        <div>
+          <h1>PocketLedger</h1>
+          <p>Personal expense tracker</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="sample-btn" class="btn btn-ghost">Load sample data</button>
+        <button type="button" id="export-btn" class="btn btn-primary">Export CSV</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Summary cards -->
+    <section class="stats" aria-label="Summary">
+      <article class="stat stat-balance">
+        <p class="stat-label">Total balance</p>
+        <p class="stat-value" id="balance-amount">Rs 0</p>
+        <p class="stat-sub">All recorded income minus expenses</p>
+      </article>
+      <article class="stat">
+        <p class="stat-label">Income <span class="stat-period">(this month)</span></p>
+        <p class="stat-value stat-income" id="income-month">Rs 0</p>
+        <p class="stat-sub" id="income-count">0 entries</p>
+      </article>
+      <article class="stat">
+        <p class="stat-label">Expenses <span class="stat-period">(this month)</span></p>
+        <p class="stat-value stat-expense" id="expense-month">Rs 0</p>
+        <p class="stat-sub" id="expense-count">0 entries</p>
+      </article>
+      <article class="stat">
+        <p class="stat-label">Net <span class="stat-period">(this month)</span></p>
+        <p class="stat-value" id="net-month">Rs 0</p>
+        <p class="stat-sub">Income minus expenses this month</p>
+      </article>
+    </section>
+
+    <div class="layout">
+      <!-- Add / edit form -->
+      <section class="panel form-panel" aria-labelledby="form-heading">
+        <h2 id="form-heading">Add transaction</h2>
+        <form id="tx-form" novalidate>
+          <fieldset class="type-toggle">
+            <legend class="visually-hidden">Transaction type</legend>
+            <label>
+              <input type="radio" name="tx-type" value="expense" checked />
+              <span>Expense</span>
+            </label>
+            <label>
+              <input type="radio" name="tx-type" value="income" />
+              <span>Income</span>
+            </label>
+          </fieldset>
+
+          <div class="field">
+            <label for="amount">Amount (Rs)</label>
+            <input id="amount" name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="e.g. 1500" required />
+          </div>
+
+          <div class="field">
+            <label for="category">Category</label>
+            <select id="category" name="category" required></select>
+          </div>
+
+          <div class="field">
+            <label for="date">Date</label>
+            <input id="date" name="date" type="date" required />
+          </div>
+
+          <div class="field">
+            <label for="note">Note <span class="optional">(optional)</span></label>
+            <input id="note" name="note" type="text" maxlength="80" placeholder="e.g. Weekly groceries" />
+          </div>
+
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+
+          <div class="form-actions">
+            <button type="submit" id="submit-btn" class="btn btn-primary btn-block">Add transaction</button>
+            <button type="button" id="cancel-edit" class="btn btn-ghost btn-block" hidden>Cancel edit</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Breakdown + list -->
+      <div class="main-column">
+        <section class="panel" aria-labelledby="breakdown-heading">
+          <h2 id="breakdown-heading">Spending by category</h2>
+          <p class="panel-sub" id="breakdown-sub">Expenses in the selected period, as a share of total spending.</p>
+          <ul class="breakdown-list" id="breakdown-list"></ul>
+          <p class="empty-note" id="breakdown-empty" hidden>No expenses recorded for this period yet.</p>
+        </section>
+
+        <section class="panel" aria-labelledby="list-heading">
+          <div class="panel-heading-row">
+            <h2 id="list-heading">Transactions</h2>
+            <span class="result-count" id="result-count" aria-live="polite"></span>
+          </div>
+
+          <div class="filters" role="search">
+            <div class="field">
+              <label for="month-filter">Month</label>
+              <select id="month-filter"></select>
+            </div>
+            <div class="field">
+              <label for="category-filter">Category</label>
+              <select id="category-filter"></select>
+            </div>
+            <div class="field">
+              <label for="type-filter">Type</label>
+              <select id="type-filter">
+                <option value="all">All types</option>
+                <option value="income">Income</option>
+                <option value="expense">Expense</option>
+              </select>
+            </div>
+            <div class="field field-search">
+              <label for="search-filter">Search notes</label>
+              <input id="search-filter" type="search" placeholder="Search…" />
+            </div>
+          </div>
+
+          <ul class="tx-list" id="tx-list"></ul>
+          <div class="empty-state" id="empty-state" hidden>
+            <p class="empty-title">No transactions to show</p>
+            <p>Add your first transaction using the form, load the sample data, or clear the filters.</p>
+          </div>
+
+          <div class="panel-footer">
+            <button type="button" id="clear-btn" class="btn btn-danger-ghost">Clear all data</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <p class="status-line" id="status-line" role="status" aria-live="polite"></p>
+    <footer class="page-footer">
+      <p>Your data is stored only in this browser (localStorage) on this device. Use <strong>Export CSV</strong> to back up or open your records in a spreadsheet.</p>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
